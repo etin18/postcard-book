@@ -5,12 +5,43 @@
 <meta name="viewport" id="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <script>
 /* viewport-fit=cover 只給 iPhone／iPad：加到主畫面後要靠它才量得到瀏海和底部橫條的安全距離。
-   Android 不能加：三星瀏覽器 29 版起認得 cover，會把畫面鋪到狀態列和導覽列底下，
-   但回報的安全距離卻是 0，標題和底部選單就被蓋住。不加的話系統會自己把畫面讓開。 */
+   Android 不加：Chrome 沒有 cover 時會自己把畫面讓開系統列。 */
 (function () {
   var ua = navigator.userAgent;
   var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   if (ios) document.getElementById('viewport').content += ', viewport-fit=cover';
+})();
+
+/* 三星瀏覽器「安裝成 App」後，畫面一律鋪到狀態列和導覽列底下（加不加 cover 都一樣），
+   env(safe-area-inset-*) 卻回報 0，標題和底部選單就被系統列蓋住。
+   偵測到「網頁跟整個螢幕一樣高、安全距離卻是 0」時，自己把 --safe-t / --safe-b 補上：
+   狀態列約 30px；下面照三鍵導覽列留 48px，手勢列用不到這麼多，但寧可多留。
+   數字在存錢筒實機驗證過。 */
+(function () {
+  if (!/Android/i.test(navigator.userAgent)) return;
+  var root = document.documentElement;
+  var probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;' +
+    'padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+  function check() {
+    root.appendChild(probe);
+    var cs = getComputedStyle(probe);
+    var envT = parseFloat(cs.paddingTop) || 0;
+    var envB = parseFloat(cs.paddingBottom) || 0;
+    root.removeChild(probe);
+    var full = Math.max(screen.width, screen.height);   // App 鎖直向，長邊就是螢幕高
+    var covered = envT === 0 && envB === 0 && window.innerHeight >= full - 2;
+    window.__insetDiag = { envT: envT, envB: envB, covered: covered };
+    if (covered) {
+      root.style.setProperty('--safe-t', '30px');
+      root.style.setProperty('--safe-b', '48px');
+    }
+    return covered;
+  }
+  // 只開不關：鍵盤彈出會讓視窗變矮，不能因此把留白拿掉、害標題跳動
+  if (!check()) addEventListener('resize', function onResize() {
+    if (check()) removeEventListener('resize', onResize);
+  });
 })();
 </script>
 <title>明信片通訊錄</title>
