@@ -2,7 +2,17 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="viewport" id="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<script>
+/* viewport-fit=cover 只給 iPhone／iPad：加到主畫面後要靠它才量得到瀏海和底部橫條的安全距離。
+   Android 不能加：三星瀏覽器 29 版起認得 cover，會把畫面鋪到狀態列和導覽列底下，
+   但回報的安全距離卻是 0，標題和底部選單就被蓋住。不加的話系統會自己把畫面讓開。 */
+(function () {
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (ios) document.getElementById('viewport').content += ', viewport-fit=cover';
+})();
+</script>
 <title>明信片通訊錄</title>
 <meta name="description" content="出國寄明信片時查地址、記紀錄，資料存進 Google 試算表">
 <meta name="theme-color" id="theme-color" content="#f5fbfd">
